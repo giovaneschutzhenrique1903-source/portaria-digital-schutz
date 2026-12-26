@@ -13,66 +13,97 @@ section{display:none}section.on{display:block}.card{background:#fff;border-radiu
 label{display:block;font-weight:bold;margin:10px 0 4px}input,select,textarea{width:100%;padding:13px;border:1px solid #b8c6d8;border-radius:10px;font-size:16px}
 .btn{width:100%;padding:15px;margin-top:14px;border:0;border-radius:12px;background:#147a3d;color:#fff;font-size:17px;font-weight:bold}
 .small{width:auto;padding:10px 14px;font-size:14px}.danger{background:#b42318}.gray{background:#5b6b7f}.warn{background:#fff3cd;border:1px solid #e6c200;padding:12px;border-radius:12px}
-.item{border-top:1px solid #e2e8f0;padding:12px 0}.item img{max-width:180px;border-radius:12px;display:block;margin-top:8px}.muted{color:#5b6b7f}
+.item{border-top:1px solid #e2e8f0;padding:12px 0}.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#fff3cd;font-weight:bold}.badge.ok{background:#d3f8df}.badge.no{background:#fde3e0}.profile{background:#fff;padding:12px 14px}.profile select{max-width:520px}.item img{max-width:180px;border-radius:12px;display:block;margin-top:8px}.muted{color:#5b6b7f}
 </style></head><body>
 <header><h1>🏢 Portaria Digital Schutz</h1><p>Reservas, acesso, bloqueios, encomendas e ocorrências — sem papel.</p></header>
+<div class="profile"><label>Perfil (teste — na versão própria cada um entra com login e senha)</label>
+<select id="perfil" onchange="setProfile()"><option value="sindico">👑 Síndico / Subsíndico</option><option value="porteiro">🛎️ Porteiro</option><option value="morador">🏠 Morador</option></select>
+<div id="moradorAtualBox" style="display:none"><label>Morador atual</label><select id="moradorAtual" onchange="render()"></select></div>
+<p class="muted" id="perfilInfo"></p></div>
 <nav id="nav"></nav><main>
 <section id="inicio"><div class="warn"><b>Exemplos fictícios</b> para testar. Nenhum dado real de condomínio.<br><button class="btn small danger" onclick="clearExamples()">Apagar exemplos</button></div>
 <div class="grid" id="counters"></div><div class="card"><h2>Resumo do turno</h2><div id="summary"></div></div></section>
 
-<section id="reservas"><div class="card"><h2>Nova reserva</h2>
-<label>Local</label><select id="rLocal"><option>Salão de Festas</option><option>Quiosque</option><option>Sala de Jogos</option></select>
-<label>Morador</label><input id="rNome" placeholder="Nome"><label>Apartamento</label><input id="rApto" placeholder="Bloco / apto">
-<label>Data</label><input id="rData" type="date"><label>Início</label><input id="rIni" type="time"><label>Fim</label><input id="rFim" type="time">
-<button class="btn" onclick="addReservation()">Salvar reserva</button></div><div class="card"><h2>Reservas</h2><div id="rList"></div></div></section>
+<section id="moradores"><div class="card" id="moradorForm"><h2>Cadastrar morador (síndico/subsíndico)</h2>
+<p class="muted">Morador não se cadastra sozinho: quem cadastra é o síndico ou subsíndico, para maior segurança.</p>
+<label>Nome do morador</label><input id="mNome"><label>Apartamento</label><input id="mApto" placeholder="Bloco / apto">
+<label>Placa do veículo</label><input id="mPlaca" placeholder="ABC1D23" style="text-transform:uppercase">
+<button class="btn" onclick="addResident()">Cadastrar morador</button></div>
+<div class="card"><h2>Moradores cadastrados</h2><input id="mBusca" placeholder="Buscar nome, apartamento ou placa" oninput="render()"><div id="mList"></div></div></section>
 
-<section id="acesso"><div class="card"><h2>Registrar entrada</h2>
+<section id="reservas"><div class="card" id="reservaForm"><h2>Reservar salão, quiosque ou sala de jogos (morador)</h2><p class="muted">O morador faz a reserva e o porteiro só confirma ou recusa. Horário reservado fica trancado: outro morador não consegue reservar o mesmo local no mesmo horário.</p>
+<label>Local</label><select id="rLocal"><option>Salão de Festas</option><option>Quiosque</option><option>Sala de Jogos</option></select>
+<label>Morador (cadastrado pelo síndico)</label><select id="rMorador"></select>
+<label>Data</label><input id="rData" type="date"><label>Início</label><input id="rIni" type="time"><label>Fim</label><input id="rFim" type="time">
+<button class="btn" onclick="addReservation()">Enviar reserva para confirmação</button></div><div class="card"><h2>Reservas</h2><div id="rList"></div></div></section>
+
+<section id="acesso"><div class="card" id="acessoForm"><h2>Registrar entrada</h2>
 <label>Tipo</label><select id="aTipo"><option>Visitante</option><option>Morador</option><option>Uber / aplicativo</option><option>Prestador</option><option>Entrega</option></select>
 <label>Nome</label><input id="aNome"><label>Placa (se tiver)</label><input id="aPlaca"><label>Apartamento destino</label><input id="aApto">
 <button class="btn" onclick="addAccess()">Registrar entrada agora</button></div>
 <div class="card"><h2>Dentro agora / histórico</h2><input id="aBusca" placeholder="Buscar nome, placa ou apartamento" oninput="render()"><div id="aList"></div></div></section>
 
-<section id="bloqueios"><div class="card"><h2>Novo bloqueio de acesso</h2>
+<section id="bloqueios"><div class="card" id="bloqueioForm"><h2>Novo bloqueio de acesso</h2>
 <label>Nome</label><input id="bNome"><label>Motivo</label><input id="bMotivo"><label>Autorizado por</label><input id="bPor">
 <button class="btn" onclick="addBlock()">Salvar bloqueio</button></div><div class="card"><h2>Bloqueios ativos</h2><div id="bList"></div></div></section>
 
-<section id="encomendas"><div class="card"><h2>Chegou encomenda</h2>
+<section id="encomendas"><div class="card" id="encomendaForm"><h2>Chegou encomenda</h2>
 <label>Morador</label><input id="pNome"><label>Apartamento</label><input id="pApto"><label>Descrição / transportadora</label><input id="pDesc">
 <button class="btn" onclick="addPackage()">Registrar chegada</button>
 <p class="muted">Na versão própria, confirmar a chegada aciona a notificação do morador automaticamente.</p></div>
 <div class="card"><h2>Aguardando retirada</h2><input id="pBusca" placeholder="Buscar morador ou apartamento" oninput="render()"><div id="pList"></div></div>
 <div class="card"><h2>Retiradas — baixas dadas</h2><div id="pDone"></div></div></section>
 
-<section id="ocorrencias"><div class="card"><h2>Nova ocorrência</h2>
+<section id="ocorrencias"><div class="card" id="ocorrenciaForm"><h2>Nova ocorrência</h2>
 <label>Título</label><input id="oTitulo"><label>Detalhes</label><textarea id="oDesc" rows="4"></textarea>
 <button class="btn" onclick="addIncident()">Salvar ocorrência</button></div><div class="card"><h2>Ocorrências</h2><div id="oList"></div></div></section>
 </main>
 <script>
 const KEY='portaria-digital-schutz-v1';
-const tabs=[['inicio','🏠 Início'],['reservas','🎉 Reservas'],['acesso','🚪 Acesso'],['bloqueios','⛔ Bloqueios'],['encomendas','📦 Encomendas'],['ocorrencias','📝 Ocorrências']];
+const tabs=[['inicio','🏠 Início'],['moradores','👥 Moradores'],['reservas','🎉 Reservas'],['acesso','🚪 Acesso'],['bloqueios','⛔ Bloqueios'],['encomendas','📦 Encomendas'],['ocorrencias','📝 Ocorrências']];
+let perfil=localStorage.getItem(KEY+'-perfil')||'sindico';
 let db=JSON.parse(localStorage.getItem(KEY)||'null');
 if(!db){const now=new Date().toISOString();db={example:true,
-reservations:[{id:1,local:'Sala de Jogos',nome:'Morador Exemplo',apto:'Apto 101',data:new Date().toISOString().slice(0,10),ini:'19:00',fim:'21:00'}],
+residents:[{id:11,nome:'Morador Exemplo',apto:'Apto 101',placa:'ABC1D23',ativo:true},{id:12,nome:'Moradora Exemplo',apto:'Apto 303',placa:'XYZ9A87',ativo:true}],
+reservations:[{id:1,local:'Sala de Jogos',nome:'Morador Exemplo',apto:'Apto 101',data:new Date().toISOString().slice(0,10),ini:'19:00',fim:'21:00',status:'confirmada'}],
 access:[{id:2,tipo:'Visitante',nome:'Visitante Exemplo',placa:'ABC1D23',apto:'Apto 202',entrada:now,saida:''}],
 blocks:[{id:3,nome:'Pessoa Bloqueada Exemplo',motivo:'Exemplo fictício',por:'Síndico Exemplo',data:now}],
 packages:[{id:4,nome:'Morador Exemplo',apto:'Apto 101',desc:'Caixa exemplo',entrada:now,saida:'',retiradoPor:'',foto:''},
 {id:5,nome:'Moradora Exemplo',apto:'Apto 303',desc:'Envelope exemplo',entrada:now,saida:'',retiradoPor:'',foto:''}],
 incidents:[{id:6,titulo:'Ocorrência exemplo',desc:'Registro fictício para teste.',data:now}]};save();}
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+if(!db.residents)db.residents=[];
+db.reservations.forEach(r=>{if(!r.status)r.status='confirmada'});
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(d){return d?new Date(d).toLocaleString('pt-BR'):''}
 function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.id===id))}
 nav.innerHTML=tabs.map(t=>`<button data-id="${t[0]}" onclick="show('${t[0]}')">${t[1]}</button>`).join('');
-function clearExamples(){if(confirm('Apagar todos os exemplos?')){db={example:false,reservations:[],access:[],blocks:[],packages:[],incidents:[]};save();render()}}
-function addReservation(){const r={id:Date.now(),local:rLocal.value,nome:rNome.value.trim(),apto:rApto.value.trim(),data:rData.value,ini:rIni.value,fim:rFim.value};
-if(!r.nome||!r.data||!r.ini||!r.fim)return alert('Preencha morador, data e horários.');
-if(db.reservations.some(x=>x.local===r.local&&x.data===r.data&&r.ini<x.fim&&r.fim>x.ini))return alert('Horário já ocupado nesse local.');
-db.reservations.push(r);save();render();alert('Reserva salva!')}
-function delReservation(id){db.reservations=db.reservations.filter(x=>x.id!==id);save();render()}
+function clearExamples(){if(confirm('Apagar todos os exemplos?')){db={example:false,residents:[],reservations:[],access:[],blocks:[],packages:[],incidents:[]};save();render()}}
+function setProfile(){perfil=document.getElementById('perfil').value;localStorage.setItem(KEY+'-perfil',perfil);render();show('inicio')}
+function currentResident(){const id=+((document.getElementById('moradorAtual')||{}).value||0);return db.residents.find(m=>m.id===id&&m.ativo)||db.residents.find(m=>m.ativo)}
+function addResident(){if(perfil!=='sindico')return alert('Só síndico/subsíndico cadastra morador.');
+const nome=mNome.value.trim(),apto=mApto.value.trim(),placa=mPlaca.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(!nome||!apto)return alert('Preencha nome e apartamento.');
+if(placa&&db.residents.some(m=>m.ativo&&m.placa===placa))return alert('⛔ Placa já cadastrada para outro morador.');
+db.residents.push({id:Date.now(),nome,apto,placa,ativo:true});mNome.value=mApto.value=mPlaca.value='';save();render();alert('Morador cadastrado!')}
+function toggleResident(id){if(perfil!=='sindico')return;const m=db.residents.find(x=>x.id===id);m.ativo=!m.ativo;save();render()}
+function addReservation(){if(perfil!=='morador')return alert('Quem reserva é o morador. Troque o perfil para Morador para testar.');
+const m=db.residents.find(x=>x.id===+rMorador.value&&x.ativo);
+if(!m)return alert('Morador não cadastrado. O síndico/subsíndico precisa cadastrar antes.');
+const r={id:Date.now(),local:rLocal.value,nome:m.nome,apto:m.apto,data:rData.value,ini:rIni.value,fim:rFim.value,status:'pendente'};
+if(!r.data||!r.ini||!r.fim||r.fim<=r.ini)return alert('Preencha data e horários válidos.');
+if(db.reservations.some(x=>x.local===r.local&&x.data===r.data&&x.status!=='recusada'&&x.status!=='cancelada'&&r.ini<x.fim&&r.fim>x.ini))return alert('🔒 Horário já ocupado/trancado nesse local. Escolha outro horário.');
+db.reservations.push(r);save();render();alert('Reserva enviada! Aguardando confirmação do porteiro.')}
+function setReservation(id,status){if(perfil!=='porteiro')return alert('Só o porteiro confirma ou recusa a reserva.');
+const r=db.reservations.find(x=>x.id===id);r.status=status;save();render()}
+function delReservation(id){const r=db.reservations.find(x=>x.id===id);if(r)r.status='cancelada';save();render()}
 function addAccess(){const nome=aNome.value.trim();if(!nome)return alert('Digite o nome.');
 const block=db.blocks.find(b=>b.nome.toLowerCase()===nome.toLowerCase());
 if(block&&!confirm('⛔ ATENÇÃO: esta pessoa está BLOQUEADA.\nMotivo: '+block.motivo+'\nRegistrar mesmo assim?'))return;
-db.access.unshift({id:Date.now(),tipo:aTipo.value,nome,placa:aPlaca.value.trim().toUpperCase(),apto:aApto.value.trim(),entrada:new Date().toISOString(),saida:''});save();render()}
+const placa=aPlaca.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+const dono=placa?db.residents.find(m=>m.ativo&&m.placa===placa):null;
+db.access.unshift({id:Date.now(),tipo:aTipo.value,nome,placa,apto:aApto.value.trim()||(dono?dono.apto:''),placaCadastrada:!!dono,entrada:new Date().toISOString(),saida:''});save();render();
+if(placa)alert(dono?'✅ Placa cadastrada pelo síndico: '+dono.nome+' · '+dono.apto:'⚠️ Placa não está no cadastro do síndico.')}
 function exitAccess(id){const a=db.access.find(x=>x.id===id);a.saida=new Date().toISOString();save();render()}
 function addBlock(){if(!bNome.value.trim())return alert('Digite o nome.');db.blocks.unshift({id:Date.now(),nome:bNome.value.trim(),motivo:bMotivo.value.trim(),por:bPor.value.trim(),data:new Date().toISOString()});save();render()}
 function delBlock(id){db.blocks=db.blocks.filter(x=>x.id!==id);save();render()}
@@ -83,21 +114,44 @@ function deliver(id){const box=document.getElementById('deliver-'+id);box.style.
 function confirmDeliver(id){const p=db.packages.find(x=>x.id===id);p.retiradoPor=document.getElementById('who-'+id).value.trim()||p.nome;p.foto=photoData;p.saida=new Date().toISOString();save();render()}
 function addIncident(){if(!oTitulo.value.trim())return alert('Digite o título.');db.incidents.unshift({id:Date.now(),titulo:oTitulo.value.trim(),desc:oDesc.value.trim(),data:new Date().toISOString()});save();render()}
 function render(){
-const waiting=db.packages.filter(p=>!p.saida),inside=db.access.filter(a=>!a.saida);
-counters.innerHTML=[['Reservas',db.reservations.length],['Dentro agora',inside.length],['Bloqueios',db.blocks.length],['Encomendas aguardando',waiting.length],['Ocorrências',db.incidents.length]].map(x=>`<div class="card"><div class="num">${x[1]}</div>${x[0]}</div>`).join('');
-summary.innerHTML=`<p>📦 ${waiting.length} encomenda(s) aguardando retirada.</p><p>🚪 ${inside.length} pessoa(s)/veículo(s) dentro agora.</p><p>🎉 ${db.reservations.length} reserva(s) registrada(s).</p>`;
-rList.innerHTML=db.reservations.map(r=>`<div class="item"><b>${esc(r.local)}</b> — ${esc(r.data)} ${esc(r.ini)}–${esc(r.fim)}<br>${esc(r.nome)} · ${esc(r.apto)}<br><button class="btn small danger" onclick="delReservation(${r.id})">Cancelar reserva</button></div>`).join('')||'<p>Nenhuma reserva.</p>';
+document.getElementById('perfil').value=perfil;
+const ativos=db.residents.filter(m=>m.ativo);
+const ma=document.getElementById('moradorAtual');const maVal=ma.value;
+ma.innerHTML=ativos.map(m=>`<option value="${m.id}">${esc(m.nome)} · ${esc(m.apto)}</option>`).join('')||'<option value="">Nenhum morador cadastrado</option>';
+if(maVal)ma.value=maVal;
+document.getElementById('moradorAtualBox').style.display=perfil==='morador'?'block':'none';
+perfilInfo.textContent=perfil==='sindico'?'Síndico/subsíndico: cadastra morador e placa.':perfil==='porteiro'?'Porteiro: confirma/recusa reservas, acesso, encomendas e ocorrências.':'Morador: faz reserva e vê suas encomendas/reservas. Não se cadastra sozinho.';
+const visible={sindico:['inicio','moradores','reservas','acesso','bloqueios','encomendas','ocorrencias'],porteiro:['inicio','moradores','reservas','acesso','bloqueios','encomendas','ocorrencias'],morador:['inicio','reservas','encomendas']}[perfil];
+document.querySelectorAll('nav button').forEach(b=>b.style.display=visible.includes(b.dataset.id)?'':'none');
+moradorForm.style.display=perfil==='sindico'?'':'none';
+reservaForm.style.display=perfil==='morador'?'':'none';
+acessoForm.style.display=perfil==='porteiro'?'':'none';
+bloqueioForm.style.display=perfil==='morador'?'none':'';
+encomendaForm.style.display=perfil==='porteiro'?'':'none';
+ocorrenciaForm.style.display=perfil==='morador'?'none':'';
+const rSel=document.getElementById('rMorador');const cur=currentResident();
+rSel.innerHTML=ativos.map(m=>`<option value="${m.id}">${esc(m.nome)} · ${esc(m.apto)}${m.placa?' · '+esc(m.placa):''}</option>`).join('')||'<option value="">Síndico precisa cadastrar</option>';
+if(cur)rSel.value=cur.id;
+const mq=((document.getElementById('mBusca')||{}).value||'').toLowerCase();
+mList.innerHTML=db.residents.filter(m=>JSON.stringify(m).toLowerCase().includes(mq)).map(m=>`<div class="item"><b>${esc(m.nome)}</b> · ${esc(m.apto)}<br>Placa: <b>${esc(m.placa||'—')}</b> ${m.ativo?'<span class="badge ok">ativo</span>':'<span class="badge no">desativado</span>'}${perfil==='sindico'?`<br><button class="btn small gray" onclick="toggleResident(${m.id})">${m.ativo?'Desativar (mudou-se)':'Reativar'}</button>`:''}</div>`).join('')||'<p>Nenhum morador cadastrado. Síndico/subsíndico cadastra acima.</p>';
+const meu=perfil==='morador'?cur:null;
+const minhasReservas=meu?db.reservations.filter(r=>r.nome===meu.nome&&r.apto===meu.apto):db.reservations;
+const meusPacotes=meu?db.packages.filter(x=>x.nome===meu.nome&&x.apto===meu.apto):db.packages;
+const waiting=meusPacotes.filter(p=>!p.saida),inside=db.access.filter(a=>!a.saida);
+counters.innerHTML=[['Moradores',ativos.length],['Reservas pendentes',db.reservations.filter(r=>r.status==='pendente').length],['Reservas',db.reservations.filter(r=>r.status!=='cancelada'&&r.status!=='recusada').length],['Dentro agora',inside.length],['Bloqueios',db.blocks.length],['Encomendas aguardando',waiting.length],['Ocorrências',db.incidents.length]].map(x=>`<div class="card"><div class="num">${x[1]}</div>${x[0]}</div>`).join('');
+summary.innerHTML=`<p>📦 ${waiting.length} encomenda(s) aguardando retirada.</p><p>🚪 ${inside.length} pessoa(s)/veículo(s) dentro agora.</p><p>🎉 ${db.reservations.filter(r=>r.status==='pendente').length} reserva(s) aguardando confirmação do porteiro.</p>`;
+rList.innerHTML=minhasReservas.slice().sort((a,b)=>(a.data+a.ini).localeCompare(b.data+b.ini)).map(r=>`<div class="item"><b>${esc(r.local)}</b> — ${esc(r.data)} ${esc(r.ini)}–${esc(r.fim)} <span class="badge ${r.status==='confirmada'?'ok':r.status==='pendente'?'':'no'}">${esc(r.status||'confirmada')}</span><br>${esc(r.nome)} · ${esc(r.apto)}${r.status==='pendente'&&perfil==='porteiro'?`<br><button class="btn small" onclick="setReservation(${r.id},'confirmada')">✅ Confirmar reserva</button> <button class="btn small danger" onclick="setReservation(${r.id},'recusada')">Recusar</button>`:''}${(r.status==='pendente'||r.status==='confirmada')&&perfil!=='sindico'?`<br><button class="btn small gray" onclick="delReservation(${r.id})">Cancelar reserva</button>`:''}</div>`).join('')||'<p>Nenhuma reserva.</p>';
 const q=(aBusca.value||'').toLowerCase();
-aList.innerHTML=db.access.filter(a=>JSON.stringify(a).toLowerCase().includes(q)).map(a=>`<div class="item"><b>${esc(a.nome)}</b> (${esc(a.tipo)}) ${a.saida?'':'· <b>DENTRO</b>'}<br>${esc(a.placa)} ${esc(a.apto)}<br>Entrada: ${fmt(a.entrada)}${a.saida?'<br>Saída: '+fmt(a.saida):`<br><button class="btn small" onclick="exitAccess(${a.id})">Registrar saída</button>`}</div>`).join('')||'<p>Nenhum registro.</p>';
+aList.innerHTML=db.access.filter(a=>JSON.stringify(a).toLowerCase().includes(q)).map(a=>`<div class="item"><b>${esc(a.nome)}</b> (${esc(a.tipo)}) ${a.saida?'':'· <b>DENTRO</b>'}<br>${esc(a.placa)} ${a.placa?(a.placaCadastrada?'<span class="badge ok">placa cadastrada</span>':'<span class="badge">placa não cadastrada</span>'):''} ${esc(a.apto)}<br>Entrada: ${fmt(a.entrada)}${a.saida?'<br>Saída: '+fmt(a.saida):`<br><button class="btn small" onclick="exitAccess(${a.id})">Registrar saída</button>`}</div>`).join('')||'<p>Nenhum registro.</p>';
 bList.innerHTML=db.blocks.map(b=>`<div class="item"><b>⛔ ${esc(b.nome)}</b><br>${esc(b.motivo)} · autorizado por ${esc(b.por)}<br><span class="muted">${fmt(b.data)}</span><br><button class="btn small gray" onclick="delBlock(${b.id})">Remover bloqueio</button></div>`).join('')||'<p>Nenhum bloqueio.</p>';
 const pq=(pBusca.value||'').toLowerCase();
 pList.innerHTML=waiting.filter(p=>JSON.stringify(p).toLowerCase().includes(pq)).map(p=>`<div class="item"><b>📦 ${esc(p.nome)}</b> · ${esc(p.apto)}<br>${esc(p.desc)}<br>Chegou: ${fmt(p.entrada)}<br>
-<button class="btn small" onclick="deliver(${p.id})">Dar baixa — morador retirou</button>
+${perfil==='porteiro'?`<button class="btn small" onclick="deliver(${p.id})">Dar baixa — morador retirou</button>`:''}
 <div id="deliver-${p.id}" style="display:none"><label>Quem retirou?</label><input id="who-${p.id}" value="${esc(p.nome)}">
 <label>📷 Foto do morador</label><input type="file" accept="image/*" capture="environment" onchange="photoChosen(this)">
 <img id="photoPreview" style="display:none;max-width:180px;border-radius:12px;margin-top:8px">
 <button class="btn" onclick="confirmDeliver(${p.id})">Confirmar baixa</button></div></div>`).join('')||'<p>Nenhuma aguardando.</p>';
-pDone.innerHTML=db.packages.filter(p=>p.saida).map(p=>`<div class="item"><b>✅ ${esc(p.nome)}</b> · ${esc(p.apto)}<br>${esc(p.desc)}<br>Entrada: ${fmt(p.entrada)}<br>Saída/baixa: ${fmt(p.saida)} · retirado por ${esc(p.retiradoPor)}${p.foto?`<img src="${p.foto}" alt="Foto de quem retirou">`:''}</div>`).join('')||'<p>Nenhuma baixa ainda.</p>';
+pDone.innerHTML=meusPacotes.filter(p=>p.saida).map(p=>`<div class="item"><b>✅ ${esc(p.nome)}</b> · ${esc(p.apto)}<br>${esc(p.desc)}<br>Entrada: ${fmt(p.entrada)}<br>Saída/baixa: ${fmt(p.saida)} · retirado por ${esc(p.retiradoPor)}${p.foto?`<img src="${p.foto}" alt="Foto de quem retirou">`:''}</div>`).join('')||'<p>Nenhuma baixa ainda.</p>';
 oList.innerHTML=db.incidents.map(o=>`<div class="item"><b>${esc(o.titulo)}</b><br>${esc(o.desc)}<br><span class="muted">${fmt(o.data)}</span></div>`).join('')||'<p>Nenhuma ocorrência.</p>';
 }
 show('inicio');render();
